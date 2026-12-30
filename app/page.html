@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PR watch</title>
+<meta name="claude:search" content="A Mac menu bar app for approving pull request comments, laid out like a mail inbox: pull requests on the left, the full drafted review or reply on the right with Post, Approve and merge, and Skip. A cartoon cat in a black hoodie hosts it and walks in with an alert when a draft is ready. Drafts can be previewed and edited before posting.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "menu-bar", "notifications", "overlay"]}</script>
+<script>try{if(JSON.parse(localStorage.getItem("mode"))==="overlay")document.documentElement.classList.add("overlay")}catch{}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#18171b);--side:light-dark(#fbf6ef,#201f24);--ink:light-dark(#1d1b20,#f1eee9);--mute:light-dark(#6d6762,#a39d98);--line:light-dark(#ece4da,#343238);--sel:light-dark(#ffe6c4,#46331d);--fur:#f7931e;--deep:light-dark(#a84f00,#ffb35c);--ok:light-dark(#25754a,#74cf9d);--bad:light-dark(#b3261e,#ff9d92);--code:light-dark(#f4eee6,#2b2930)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+a{color:var(--deep)}svg{display:block}h1,h2,p{margin:0}
+:focus-visible{outline:2px solid var(--fur);outline-offset:2px}
+.app{display:grid;grid-template-columns:320px minmax(0,1fr);height:100%}
+.side{background:var(--side);display:flex;flex-direction:column;min-height:0;border-inline-end:1px solid var(--line)}
+.top{app-region:drag;padding:44px 16px 0 20px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;align-items:center}
+.top *{app-region:no-drag}.top h1{font-size:19px;font-weight:800}
+#sub{padding:0 20px;font-size:13px;color:var(--mute)}
+.ib{width:36px;height:36px;border-radius:50%;border:0;background:none;display:grid;place-items:center;color:var(--mute)}.ib:hover{background:var(--sel);color:var(--ink)}.ib svg{width:18px;height:18px}
+.ib.spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#q{margin:14px 16px 6px;min-height:40px;border-radius:20px;border:1px solid var(--line);background:var(--bg);padding:0 16px}
+#list{flex:1;overflow:auto;padding:4px 10px 20px}
+#list h2,summary{font-size:13px;font-weight:600;color:var(--mute);padding:14px 10px 6px}summary{cursor:pointer}
+.row{display:block;width:100%;text-align:start;border:0;background:none;border-radius:12px;padding:10px;color:inherit}
+.row:hover{background:color-mix(in srgb,var(--sel) 45%,transparent)}.row[aria-current=true]{background:var(--sel)}
+.row b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.row small{display:flex;gap:8px;font-size:13px;color:var(--mute);margin-top:2px}.row small span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row[aria-current=true] small{color:var(--ink)}
+.row.new b::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--fur);margin-inline-end:7px}
+.main{display:flex;flex-direction:column;min-height:0;position:relative}
+.strip{height:36px;flex:none;app-region:drag}
+#msg,.setup{margin:0 32px 12px;padding:12px 16px;border-radius:12px;background:var(--sel);font-size:14px}#msg{color:var(--bad);background:var(--code)}#msg:empty{display:none}
+.setup{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.setup span{flex:1 1 220px}
+.read{flex:1;overflow:auto;padding:0 32px 32px}.read>*{max-width:720px;margin-inline:auto}
+.read h2{font-size:25px;line-height:1.22;font-weight:700;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
+.meta{color:var(--mute);font-size:14px;margin:8px auto 0}
+.said{margin-top:18px!important;padding:12px 16px;border-radius:4px 16px 16px 16px;background:var(--code);font-size:14px}.said p{margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto}
+.sw2{display:flex;gap:18px;margin-top:22px!important;border-bottom:1px solid var(--line)}
+.sw2 button{border:0;background:none;padding:8px 0;color:var(--mute);font-weight:600;margin-bottom:-1px;border-bottom:3px solid transparent}.sw2 [aria-pressed=true]{color:var(--ink);border-color:var(--fur)}
+#dView mark{background:var(--sel);color:inherit;border-radius:6px;padding:2px 4px;font-weight:600}
+#dAsk{margin-top:18px;padding:16px;border-radius:12px;background:var(--sel);display:grid;gap:10px;justify-items:start}#dAsk textarea{width:100%;min-height:76px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px;resize:vertical}
+#dState{margin-top:16px;color:var(--mute)}#dState:empty{display:none}
+#dView{padding-top:18px;font-size:16px;overflow-wrap:anywhere}#dView p,#dView ul,#dView ol,#dView pre{margin:0 0 14px}#dView li{margin:5px 0}#dView h3{font-size:17px;margin:18px 0 8px}
+#dView code,#dView pre{background:var(--code);border-radius:6px;padding:2px 6px;font:13.5px ui-monospace,Menlo,monospace}#dView pre{padding:12px;overflow:auto}#dView blockquote{margin:0 0 14px;padding-inline-start:14px;color:var(--mute)}
+#dArea{display:block;width:100%;height:calc(100% - 190px);min-height:300px;margin-top:16px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:14px/1.6 ui-monospace,Menlo,monospace;resize:vertical}
+.foot{flex:none;border-top:1px solid var(--line);padding:14px 32px}.foot>div{max-width:720px;margin:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 20px;border-radius:22px;border:1px solid var(--line);background:transparent;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}.btn:hover{background:var(--code)}
+.btn.go{background:var(--fur);border-color:var(--fur);color:#1d1b20}.btn.go:hover{background:#ffa53f}
+.hint{font-size:14px;color:var(--mute);flex:1 1 160px}.hint.ok{color:var(--ok)}.hint.bad{color:var(--bad)}
+.calm{margin:auto;text-align:center;padding:0 24px 40px;max-width:440px}.calm img{width:230px;height:230px;margin-bottom:6px}.calm h2{font-size:25px;font-weight:800;line-height:1.2}.calm p{color:var(--mute);margin:8px 0 18px}
+#back{display:none}
+@media(max-width:719px){.app{grid-template-columns:minmax(0,1fr)}.app.open .side,.app:not(.open) .main{display:none}#back{display:inline-flex;min-height:36px;margin:0 0 12px;padding:0 14px}.read{padding:0 18px 24px}.foot{padding:12px 18px}#msg,.setup{margin-inline:18px}.side{border:0}.app.needs .main{display:flex}.app.needs .side{display:none}}
+dialog{border:0;border-radius:24px;padding:26px;width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 40px);background:var(--bg);color:var(--ink);overflow:auto}dialog::backdrop{background:rgb(20 16 12/.5)}
+dialog h2{font-size:23px;font-weight:800;margin-bottom:14px}
+.f{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--line)}.f span{flex:1}.f small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
+.f select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px}
+.sw{appearance:none;width:46px;height:28px;border-radius:14px;background:light-dark(#cfc6bb,#4a474e);position:relative;flex:none;margin:0;cursor:pointer;transition:background .15s}.sw::after{content:"";position:absolute;inset:3px auto auto 3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}.sw:checked{background:var(--fur)}.sw:checked::after{transform:translateX(18px)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;padding-top:14px}.acts .btn{min-height:40px;padding:0 15px;font-size:14px}.acts i{flex:1}
+#alert{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:24px;overflow:auto;background:light-dark(#fff3e2,#231d18)}
+html.overlay,html.overlay body{background:transparent!important}html.overlay .app,html.overlay dialog{display:none!important}
+html.overlay #alert{background:radial-gradient(ellipse at 50% 55%,rgb(40 24 8/.42),rgb(30 18 8/.16) 70%)}
+.stage{display:grid;grid-template-columns:300px minmax(0,440px);align-items:end;gap:10px}
+.walker img{display:block;width:300px;height:300px;transform-origin:50% 95%}
+#alert.enter .walker{animation:walk 1.9s cubic-bezier(.25,.7,.35,1) both}#alert.enter .walker img{animation:step .38s ease-in-out infinite}#alert.enter .pcard{opacity:0}
+#alert.talk .pcard{animation:say .35s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes walk{from{transform:translateX(-110vw)}}@keyframes step{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-10px)}}@keyframes say{from{transform:scale(.8) translateX(-60px);opacity:0}}
+.pcard{background:var(--bg);border-radius:28px 28px 28px 6px;padding:24px;margin-bottom:70px;box-shadow:0 24px 60px -20px rgb(40 20 0/.5)}
+.ph{display:flex;align-items:start;gap:10px}.ph h2{flex:1;font-size:25px;line-height:1.2;font-weight:800;min-height:1.2em}
+.nbk{display:block;color:var(--mute);font-size:14px;margin-top:10px}.nbs{font-size:17px;font-weight:600;line-height:1.35;margin-top:2px;overflow-wrap:anywhere}.nbm{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--mute);font-size:14px;margin-top:8px;overflow-wrap:anywhere}
+.prow{display:flex;padding:9px 0;border-top:1px solid var(--line);font-size:16px}.prow:first-child{margin-top:12px}.prow span{flex:1}
+#alFoot{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr);justify-items:center}.walker img{width:190px;height:190px}.pcard{margin:0;border-radius:28px;width:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <section class="side" aria-label="Pull requests">
+    <div class="top"><h1>PR watch</h1>
+      <button class="ib" id="refresh" aria-label="Check now" title="Check now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+      <button class="ib" id="gear" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+    <p id="sub">Starting…</p>
+    <input id="q" type="search" placeholder="Search" aria-label="Search pull requests">
+    <div id="list"></div>
+  </section>
+  <section class="main" aria-label="Draft">
+    <div class="strip"></div>
+    <div id="msg" role="alert"></div>
+    <div class="setup" id="setup" hidden><span>Allow access so I can read your drafts on this Mac and show alerts.</span><button class="btn go" id="perm">Turn on</button></div>
+    <div class="read" id="read" hidden>
+      <button class="btn" id="back">All PRs</button>
+      <h2 id="dTitle"></h2><p class="meta" id="dMeta"></p><div id="dSaid"></div>
+      <div id="dAsk" hidden><b id="askT"></b><label for="askA" id="askQ"></label><textarea id="askA" placeholder="Your answer goes into the comment exactly as you type it"></textarea><button class="btn go" id="askGo">Add to comment</button></div>
+      <div class="sw2" id="dTabs"><button id="dPrev">Preview</button><button id="dEdit">Edit</button></div>
+      <p id="dState"></p><div id="dView"></div><textarea id="dArea" aria-label="Comment text" hidden></textarea>
+    </div>
+    <div class="foot" id="foot" hidden><div><button class="btn go" id="dPost">Post to GitHub</button><button class="btn" id="dMerge">Approve and merge</button><button class="btn" id="dSkip">Skip</button><span class="hint" id="dMsg" role="status"></span></div></div>
+    <div class="calm" id="calm"><img data-cat alt="" width="230" height="230"><h2 id="calmT">Starting…</h2><p id="calmP"></p><button class="btn go" id="install" hidden>Install as app</button><a class="btn" id="calmA" target="_blank" rel="noopener" hidden>Open the PR</a></div>
+  </section>
+</div>
+<dialog id="settings" aria-labelledby="stTitle">
+  <h2 id="stTitle">Settings</h2>
+  <label class="f"><span>Pop up when a draft is ready<small>The cat walks in, wherever you are working.</small></span><input type="checkbox" class="sw" id="popDraft"></label>
+  <label class="f"><span>Pop up for new PR activity<small>New commits or comments, before the draft is written.</small></span><input type="checkbox" class="sw" id="popWork"></label>
+  <label class="f"><span>Notifications<small>A banner in the corner.</small></span><input type="checkbox" class="sw" id="banner"></label>
+  <label class="f"><span>Read alerts aloud</span><input type="checkbox" class="sw" id="speakT"></label>
+  <label class="f"><span>Sound</span><input type="checkbox" class="sw" id="sound"></label>
+  <label class="f"><span>Check GitHub</span><select id="every"><option value="2">Every 2 minutes</option><option value="5">Every 5 minutes</option><option value="10">Every 10 minutes</option></select></label>
+  <label class="f"><span>Remind me later means</span><select id="snooze"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></label>
+  <label class="f"><span>Status reminder</span><select id="remind"><option value="0">Off</option><option value="30">Every 30 minutes</option><option value="60">Every hour</option><option value="120">Every 2 hours</option></select></label>
+  <div class="acts"><button class="btn" data-pv="draft">Try the alert</button><button class="btn" id="permsBtn">Permissions</button><i></i><button class="btn go" id="stDone">Done</button></div>
+</dialog>
+<dialog id="mergeAsk" aria-labelledby="mgTitle">
+  <h2 id="mgTitle"></h2><p id="mgText"></p><p class="meta" id="mgMore"></p>
+  <div class="acts"><i></i><button class="btn" id="mgNo" autofocus>Cancel</button><button class="btn go" id="mgYes">Approve and merge</button></div>
+</dialog>
+<div id="alert" hidden role="alertdialog" aria-labelledby="alSub"><div class="stage">
+  <div class="walker"><img data-cat alt="" width="300" height="300"></div>
+  <div class="pcard" id="pcard"><div class="ph"><h2 id="alSub"></h2><button class="ib" id="alX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="alBody"></div><div id="alFoot"></div></div>
+</div></div>
+<script type="text/plain" id="cat">data:image/webp;base64,__CAT__</script>
+<script type="module">
+{
+// Drafts are read from this Mac; posting runs a local script. No PR data is stored in this page.
+const STATE_FILE = __STATE_FILE__, BRIDGE = __BRIDGE__, ME = __LOGIN__;   // filled in by install.py
+const PERMS = ["full-access", "menu-bar", "notifications", "overlay"];
+document.querySelectorAll('[data-cat]').forEach(i => { i.src = document.getElementById('cat').textContent; });
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+const safeUrl = u => /^https:\/\/github\.com\//.test(u || "") ? u : "https://github.com/";
+const ref = x => `${x.repo.split("/")[1]} #${x.pr}`;
+const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); if (m < 1) return "just now"; if (m < 60) return `${m}m ago`; const h = Math.round(m / 60); return h < 24 ? `${h}h ago` : `${Math.round(h / 24)}d ago`; };
+const people = a => [...new Set(a.filter(Boolean))].join(", ");
+const isReview = d => d.items.some(i => i.type === "review");
+const kindOf = d => isReview(d) ? "Review" : `Reply to ${people(d.items.map(i => i.from))}`;
+
+// ---------- state ----------
+let desktop = null, tts = null, drafts = null, prs = null, lastAt = null, err = "", busy = false, nextAt = 0, timer = null;
+let can = {}, query = "", openId = null, openPr = null, histOpen = false, editing = false, acting = false;
+const fresh = new Set(store.get("fresh", [])), edits = store.get("edits", {});
+const waiting = () => (drafts || []).filter(d => d.status === "waiting").sort((a, b) => b.at - a.at);
+const doneList = () => (drafts || []).filter(d => d.status !== "waiting").sort((a, b) => (b.done_at || b.at) - (a.done_at || a.at)).slice(0, 100);
+const prKey = p => `${p.repo}#${p.pr}`;
+// PRs that need the user but have no draft waiting yet
+const undrafted = () => (prs || []).filter(p => p.work.some(w => !w.drafted) && !waiting().some(d => prKey(d) === prKey(p)));
+const settled = () => (prs || []).filter(p => !p.work.length);
+const access = () => can["full-access"] === "granted";
+const saveFresh = () => store.set("fresh", [...fresh]);
+const say = t => { $("msg").textContent = t || ""; };
+
+// ---------- render ----------
+function row(title, left, right, current, isNew, onclick) {
+  const b = el("button", "row" + (isNew ? " new" : "")), s = el("small"); b.setAttribute("aria-current", String(current));
+  s.append(el("span", "", left), el("span", "", right)); b.append(el("b", "", title), s); b.onclick = onclick; return b;
+}
+function renderList() {
+  const q = query.trim().toLowerCase(), hit = x => !q || [ref(x), x.title, x.author].some(v => v.toLowerCase().includes(q));
+  const draftRow = d => row(d.title, `${ref(d)} · ${d.status === "waiting" ? kindOf(d) : d.merged ? "Merged" : { posted: "Posted", skipped: "Skipped", outdated: "Outdated" }[d.status]}`, ago((d.done_at || d.at) * 1000), openId === d.id, fresh.has(d.id), () => openDraft(d.id));
+  const prRow = p => row(p.title, `${ref(p)} · ${p.author}`, p.work.length ? (p.work.some(w => w.drafting) ? "Writing…" : "Up next") : ago(Date.parse(p.updated)), openPr === prKey(p), false, () => { openPr = prKey(p); openId = null; p.work.forEach(w => fresh.delete(w.key)); saveFresh(); render(); });
+  const out = [], group = (name, items) => { if (items.length) out.push(el("h2", "", name), ...items); };
+  group("Ready to approve", waiting().filter(hit).map(draftRow));
+  group("Draft on the way", undrafted().filter(hit).map(prRow));
+  group("Up to date", settled().filter(hit).map(prRow));
+  const old = doneList().filter(hit);
+  if (old.length) { const d = el("details"); d.open = histOpen || !!q; d.ontoggle = () => { if (!q) histOpen = d.open; }; d.append(el("summary", "", `History (${old.length})`), ...old.map(draftRow)); out.push(d); }
+  if (!out.length && q) out.push(el("h2", "", "Nothing matches"));
+  const top = $("list").scrollTop; $("list").replaceChildren(...out); $("list").scrollTop = top;
+}
+function renderMain() {
+  const d = openDoc(), p = (prs || []).find(x => prKey(x) === openPr);
+  $("read").hidden = !d; $("foot").hidden = !d || (d.status !== "waiting" && !$("dMsg").textContent); $("calm").hidden = !!d;
+  $("app").classList.toggle("open", !!(d || p)); $("app").classList.toggle("needs", !drafts);
+  if (d) return drawDraft();
+  let t, s; const n = waiting().length, w = undrafted().length;
+  if (!desktop?.fs) { t = "Hi! I watch your PRs"; s = "Install me as an app, then open me from your Mac."; }
+  else if (!access()) { t = "Almost ready"; s = "I need your OK to read drafts on this Mac."; }
+  else if (!drafts) { t = "Looking…"; s = ""; }
+  else if (p) { t = p.title; s = p.work.length ? `${ref(p)}: ${people(p.work.map(x => x.type === "review" ? "new commits to review" : `${x.from} commented`))}. The draft will show up here for you to approve, usually within 10 minutes.` : `${ref(p)} by ${p.author} is up to date. Nothing for you to do.`; }
+  else if (n) { t = n === 1 ? "1 draft is ready" : `${n} drafts are ready`; s = "Pick one on the left to read it."; }
+  else if (w) { t = "I'm on it"; s = w === 1 ? "1 PR needs a comment. The draft is on its way." : `${w} PRs need comments. The drafts are on their way.`; }
+  else { t = "All caught up"; s = "I'll come and find you when a PR needs you."; }
+  $("calmT").textContent = t; $("calmP").textContent = s; $("calmA").hidden = !p; if (p) $("calmA").href = safeUrl(p.work.find(x => x.link)?.link || p.url);
+}
+function renderSub() {
+  $("sub").textContent = busy ? "Checking GitHub…" : lastAt ? `Checked at ${lastAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : err ? "Couldn't check GitHub" : "Waiting…";
+}
+function render() { renderList(); renderMain(); renderSub(); say(err); updateTray(); }
+
+// ---------- draft sheet ----------
+const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+// Markdown preview: text is escaped first, so a draft can never add its own HTML.
+const inline = s => {
+  const codes = [];   // set aside first, so bold text can contain code
+  return s.replace(/`([^`]+)`/g, (_, c) => `\0${codes.push(c) - 1}\0`)
+    .replace(/\[([^\]]+)\]\((https:[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[YOU DECIDE[^\]]*\]/g, "<mark>$&</mark>").replace(/\0(\d+)\0/g, (_, i) => `<code>${codes[i]}</code>`);
+};
+function md(src) {
+  let out = "", list = "", para = [], code = null;
+  const endP = () => { if (para.length) out += `<p>${para.map(inline).join("<br>")}</p>`; para = []; }, endL = () => { if (list) out += `</${list}>`; list = ""; };
+  for (const raw of src.split("\n")) {
+    const l = esc(raw); let m;
+    if (/^\s*```/.test(raw)) { if (code) { out += `<pre>${code.join("\n")}</pre>`; code = null; } else { endP(); endL(); code = []; } continue; }
+    if (code) { code.push(l); continue; }
+    if (m = l.match(/^\s*(?:([-*])|(\d+)\.) (.*)/)) { endP(); const t = m[1] ? "ul" : "ol"; if (list !== t) { endL(); out += t === "ol" ? `<ol start="${m[2]}">` : "<ul>"; list = t; } out += `<li>${inline(m[3])}</li>`; continue; }
+    if (!l.trim()) { endP(); continue; }
+    endL();
+    if (m = l.match(/^#{1,6} (.*)/)) { endP(); out += `<h3>${inline(m[1])}</h3>`; }
+    else if (m = l.match(/^&#62; ?(.*)/)) { endP(); out += `<blockquote>${inline(m[1])}</blockquote>`; }
+    else para.push(l);
+  }
+  if (code) out += `<pre>${code.join("\n")}</pre>`;
+  endP(); endL(); return out;
+}
+const openDoc = () => (drafts || []).find(d => d.id === openId);
+const bodyOf = d => d.status === "waiting" ? edits[d.id] ?? d.body : d.body;
+function openDraft(id) {
+  if (acting) return;
+  openId = id; openPr = null; editing = false; fresh.delete(id); saveFresh(); $("dMsg").textContent = "";
+  render(); $("read").scrollTop = 0;
+}
+function closeDraft() { if (acting) return; openId = openPr = null; render(); }
+function drawDraft() {
+  const d = openDoc(); if (!d) return;
+  const open = d.status === "waiting";
+  $("dTitle").textContent = d.title;
+  const link = el("a", "", d.posted_url ? "See the comment" : "Open the PR"); link.href = safeUrl(d.posted_url || d.url); link.target = "_blank"; link.rel = "noopener";
+  $("dMeta").replaceChildren(`${ref(d)} by ${d.author} · ${kindOf(d)} · commit ${d.head.slice(0, 8)} · `, link);
+  $("dSaid").replaceChildren(...d.items.filter(i => i.type !== "review").map(i => {
+    const b = el("div", "said"); b.append(el("b", "", i.type === "inline" ? `Thread on ${i.path}${i.line ? ":" + i.line : ""}` : `${i.from} wrote`),
+      el("p", "", i.type === "inline" ? i.thread.map(t => `${t.from}: ${t.body}`).join("\n\n") : i.body)); return b;
+  }));
+  const e = open && editing;
+  $("dTabs").hidden = !open; $("dPrev").setAttribute("aria-pressed", String(!e)); $("dEdit").setAttribute("aria-pressed", String(e));
+  $("dView").hidden = e; $("dView").innerHTML = md(bodyOf(d));
+  $("dArea").hidden = !e; if ($("dArea").value !== bodyOf(d)) $("dArea").value = bodyOf(d);
+  $("dState").textContent = open ? "" : d.merged ? "Approved and merged." : { posted: d.approved ? "Approved with this comment, but not merged." : "Posted to GitHub.", skipped: "Skipped, not posted.", outdated: "Outdated: the PR changed, closed or was already answered. Not posted." }[d.status];
+  $("dPost").hidden = $("dSkip").hidden = !open;
+  $("dMerge").hidden = !open || !!d.reply_to || d.author === ME;   // GitHub refuses approving your own PR
+  drawAsk(d, open); lockPost(d); $("dSkip").disabled = $("dArea").disabled = acting;
+}
+// A draft can hold [YOU DECIDE: question]. It can't be posted until every one is answered.
+const ASK = /\[YOU DECIDE:?\s*([^\]]*)\]/;
+let askKey = "";
+function lockPost(d) {
+  const open = d.status === "waiting", ask = open && bodyOf(d).includes("[YOU DECIDE"), m = $("dMsg");
+  $("dMerge").disabled = $("dPost").disabled = acting || ask || !bodyOf(d).trim();
+  if (ask && !m.textContent) { m.className = "hint"; m.textContent = "Answer the question above first."; }
+  else if (!ask && m.textContent === "Answer the question above first.") m.textContent = "";
+}
+function drawAsk(d, open) {
+  const all = open ? bodyOf(d).match(new RegExp(ASK, "g")) || [] : [], q = all.length ? all[0].match(ASK)[1] : "", key = d.id + all.length + q;
+  $("dAsk").hidden = !all.length;
+  if (key === askKey) return;   // keep what is being typed when the list refreshes
+  askKey = key; $("askA").value = ""; $("askGo").disabled = true; $("askQ").textContent = q;
+  $("askT").textContent = all.length > 1 ? `I need your decision (${all.length} questions)` : "I need your decision";
+}
+$("askA").oninput = () => { $("askGo").disabled = !$("askA").value.trim(); };
+$("askGo").onclick = () => {
+  const d = openDoc(), a = $("askA").value.trim(); if (!d || !a || acting) return;
+  edits[d.id] = bodyOf(d).replace(ASK, () => a); store.set("edits", edits); drawDraft();
+};
+$("dPrev").onclick = () => { editing = false; drawDraft(); };
+$("dEdit").onclick = () => { editing = true; drawDraft(); $("dArea").focus(); };
+$("dArea").oninput = () => { edits[openId] = $("dArea").value; store.set("edits", edits); drawAsk(openDoc(), true); lockPost(openDoc()); };
+$("back").onclick = closeDraft;
+async function act(cmd) {
+  const d = openDoc(); if (!d || acting) return;
+  const id = d.id, body = bodyOf(d), m = $("dMsg"); acting = true; m.className = "hint"; m.textContent = { post: "Posting…", merge: "Approving and merging…", skip: "Skipping…" }[cmd]; drawDraft();
+  let error, note = "";
+  try { const r = await bridge(cmd, { id, body }); error = r.problem; if (r.dry) note = " Test mode: nothing was sent."; delete edits[id]; store.set("edits", edits); } catch (e) { error = e.message; }
+  acting = false; await readDrafts();
+  m.className = "hint " + (error ? "bad" : "ok"); m.textContent = error || { post: "Posted.", merge: "Approved and merged.", skip: "Skipped." }[cmd] + note;
+  render(); if (!error) check();
+}
+$("dPost").onclick = () => act("post");
+$("dSkip").onclick = () => act("skip");
+let mergeId = null;
+$("dMerge").onclick = () => {
+  const d = openDoc(); if (!d || acting) return;
+  mergeId = d.id; const others = waiting().filter(x => x.id !== d.id && prKey(x) === prKey(d)).length;
+  $("mgTitle").textContent = `Merge ${ref(d)} into ${d.items[0].base}?`;
+  $("mgText").textContent = "This approves the PR with your comment, then merges it. You can't undo the merge from here.";
+  $("mgMore").textContent = others ? `${others} other ${others === 1 ? "draft" : "drafts"} on this PR will not be posted.` : "";
+  $("mergeAsk").showModal();
+};
+$("mgNo").onclick = () => $("mergeAsk").close();
+$("mgYes").onclick = () => { $("mergeAsk").close(); if (openId === mergeId) act("merge"); };
+
+// ---------- data on this Mac ----------
+async function bridge(cmd, input) {
+  const r = await desktop.childProcess.exec(`${BRIDGE} ${cmd}`, { timeout: 90000, input: input ? JSON.stringify(input) : "" });
+  let j; try { j = JSON.parse(r.stdout); } catch { throw new Error(cmd === "post" || cmd === "merge" ? "No clear answer from the script. Check the PR on GitHub before trying again." : `The local script failed: ${(r.stderr || "no output").trim().split("\n").pop().slice(0, 200)}`); }
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+function noteNew(kind, keys, toItem) {
+  const k = "seen:" + kind, prev = store.get(k, null), before = new Set(prev || []);
+  const added = prev ? keys.filter(x => !before.has(x)) : [];
+  store.set(k, [...before, ...added, ...(prev ? [] : keys)].slice(-2000));
+  if (added.length) { added.forEach(x => fresh.add(x)); saveFresh(); announceNew(kind, added.map(toItem)); }
+}
+async function readDrafts() {
+  try {
+    const s = JSON.parse(await desktop.fs.readFile(STATE_FILE, "utf8"));
+    drafts = Object.values(s.drafts || {});
+    noteNew("draft", waiting().map(d => d.id), id => { const d = drafts.find(x => x.id === id); return { kind: "draft", id, title: d.title, ref: ref(d), what: kindOf(d), text: d.body.replace(/[`*]/g, "").slice(0, 220) }; });
+    return true;
+  } catch (e) {
+    if (/^ENOENT/.test(e.message)) { drafts = []; return true; }
+    if (!(e instanceof SyntaxError)) err = `Couldn't read your drafts: ${e.message}`;   // a half-written file is read again next time
+    return false;
+  }
+}
+async function check() {
+  if (busy || can["full-access"] !== "granted") return; busy = true; err = ""; $("refresh").classList.add("spin"); renderSub();
+  try {
+    await readDrafts(); render();
+    prs = (await bridge("live")).prs; lastAt = new Date();
+    prs.sort((a, b) => (b.work.length > 0) - (a.work.length > 0) || Date.parse(b.updated) - Date.parse(a.updated));
+    const all = prs.flatMap(p => p.work.map(w => ({ p, w })));
+    noteNew("work", all.map(x => x.w.key), key => { const { p, w } = all.find(x => x.w.key === key); return { kind: "work", key, url: w.link || p.url, title: p.title, ref: ref(p), what: w.type === "review" ? `New commits by ${p.author}` : `${w.from} commented`, text: w.text }; });
+  } catch (e) { err = `Couldn't check GitHub: ${e.message}`; }
+  finally { busy = false; $("refresh").classList.remove("spin"); nextAt = Date.now() + mins() * 60000; render(); }
+}
+const mins = () => Number($("every").value) || 5;
+function schedule() { clearInterval(timer); store.set("every", mins()); nextAt = Date.now() + mins() * 60000; timer = setInterval(check, mins() * 60000); }
+
+// ---------- icons and menu bar ----------
+function glyph(ctx, size, color) {
+  ctx.save(); ctx.scale(size / 64, size / 64); ctx.strokeStyle = color; ctx.lineWidth = 6; ctx.lineCap = ctx.lineJoin = "round";
+  for (const [x, y] of [[16, 14], [16, 50], [48, 50]]) { ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(16, 22); ctx.lineTo(16, 42); ctx.moveTo(48, 42); ctx.lineTo(48, 24); ctx.quadraticCurveTo(48, 14, 38, 14); ctx.lineTo(32, 14); ctx.moveTo(38, 6); ctx.lineTo(30, 14); ctx.lineTo(38, 22); ctx.stroke(); ctx.restore();
+}
+function trayIcon() { const c = document.createElement("canvas"); c.width = c.height = 64; glyph(c.getContext("2d"), 64, "#000"); return c.toDataURL("image/png"); }
+function appIcon() { const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d"); x.fillStyle = "#f7931e"; x.beginPath(); x.roundRect(16, 16, 224, 224, 54); x.fill(); x.translate(64, 64); glyph(x, 128, "#1d1b20"); return c.toDataURL("image/png"); }
+let trayKey = "";
+async function updateTray() {
+  if (!desktop?.app) return;
+  const w = waiting(), need = undrafted();
+  const k = JSON.stringify([w.map(d => d.id), drafts == null, need.map(prKey)]); if (k === trayKey) return; trayKey = k;
+  desktop.app.dock.setBadge(w.length ? String(w.length) : "").catch(() => {});
+  if (can["menu-bar"] !== "granted") return;
+  const show = id => async () => { await desktop.window.show().catch(() => {}); if (id) openDraft(id); };
+  const menu = [{ label: `Ready to approve (${w.length})`, enabled: false }, ...w.slice(0, 10).map(d => ({ label: `${ref(d)}  ${d.title.slice(0, 50)}`, click: show(d.id) })),
+    { type: "separator" }, { label: `Draft on the way (${need.length})`, enabled: false }, ...need.slice(0, 10).map(p => ({ label: `${ref(p)}  ${p.title.slice(0, 50)}`, href: safeUrl(p.url) })),
+    { type: "separator" }, { label: "Refresh now", click: () => { check(); schedule(); } }, { label: "Show window", click: show() }];
+  try { await desktop.tray.set({ icon: trayIcon(), title: `PR ${drafts ? w.length : "–"}`, toolTip: `${w.length} ready to approve · ${need.length} on the way`, menu }); }
+  catch (e) { can["menu-bar"] = "denied"; say(`Menu bar item unavailable: ${e.message}`); }
+}
+
+// ---------- pop-ups ----------
+function chime(lvl) {
+  if (!$("sound").checked) return;
+  try {
+    const ac = new AudioContext(), t0 = ac.currentTime;
+    const notes = lvl >= 4 ? [[988, 0], [1319, .12], [988, .24], [1319, .36], [988, .6], [1319, .72]] : lvl === 3 ? [[880, 0], [1175, .14], [1568, .28]] : lvl === 2 ? [[784, 0], [1047, .18]] : [[659, 0], [988, .2]];
+    const vol = lvl >= 4 ? .3 : lvl === 3 ? .22 : .15;
+    notes.forEach(([fq, d]) => {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = lvl >= 4 ? "triangle" : "sine"; o.frequency.value = fq;
+      g.gain.setValueAtTime(0, t0 + d); g.gain.linearRampToValueAtTime(vol, t0 + d + .02); g.gain.exponentialRampToValueAtTime(.001, t0 + d + .45);
+      o.connect(g).connect(ac.destination); o.start(t0 + d); o.stop(t0 + d + .5);
+    });
+    setTimeout(() => ac.close(), 2000);
+  } catch {}
+}
+let showToken = 0;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function announce(text) {
+  if (!$("speakT").checked || !text) return;
+  const fallback = () => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.02; u.pitch = 1.25; speechSynthesis.speak(u); } catch {} };
+  if (!tts) return fallback();
+  try { await tts.speak(text, { voice: "airy", language: "en", rate: 1.05 }); }
+  catch (e) { if (["no_gesture", "unavailable", "upstream_error", "busy"].includes(e?.code)) fallback(); }
+}
+function hush() { try { tts?.stop().catch(() => {}); } catch {} try { speechSynthesis.cancel(); } catch {} }
+function typeOut(node, text, tok) {
+  node.textContent = ""; node.classList.add("typing");
+  let i = 0;
+  const step = () => { if (tok !== showToken) return; node.textContent = text.slice(0, ++i); if (i < text.length) setTimeout(step, 28); else node.classList.remove("typing"); };
+  step();
+}
+const queue = []; let showing = null, prevBounds = null, wasHidden = false;
+const NORMAL_OPTS = { titleBarStyle: "hiddenInset", dragHeight: 36, width: 980, height: 720, minWidth: 380, minHeight: 480 };
+const OVERLAY_OPTS = { frame: false, transparent: true, alwaysOnTop: true, hasShadow: false, resizable: false, dragHeight: 0 };
+const MODE = store.get("mode", "normal");
+function announceNew(kind, items) {
+  if ($(kind === "draft" ? "popDraft" : "popWork").checked) popup(items);
+  if (can.notifications !== "granted" || !$("banner").checked) return;
+  const x = items[0], lead = kind === "draft" ? "Draft ready" : x.what;
+  desktop.notification.show({ body: (items.length === 1 ? `${lead} · ${x.ref}: ${x.title}` : `${items.length} new: ${items.map(i => i.ref).join(", ")}`).slice(0, 300) }).catch(() => {});
+}
+function switchGuard() { const now = Date.now(), log = store.get("modeLog", []).filter(t => now - t < 60000); log.push(now); store.set("modeLog", log); return log.length <= 6; }
+async function goOverlay(items) {
+  if (!switchGuard()) return false;
+  store.set("pending", items); store.set("hideAfter", document.visibilityState === "hidden"); store.set("mode", "overlay");
+  try { await desktop.window.show().catch(() => {}); const r = await desktop.window.setOptions(OVERLAY_OPTS); if (r.applied === "now") return true; throw new Error("saved for later"); }
+  catch { store.set("mode", "normal"); store.set("pending", []); desktop.window.setOptions(NORMAL_OPTS).catch(() => {}); return false; }
+}
+async function popup(items) {
+  const typing = !!openId && openDoc()?.status === "waiting" && document.hasFocus();   // never cover a draft being read
+  if (MODE === "normal" && !showing && !typing && desktop?.window && can.overlay === "granted" && await goOverlay(items)) return;
+  if (typing) return;
+  queue.push(...items); if (showing) return;
+  showAlert();
+  if (desktop?.window) {
+    wasHidden = document.visibilityState === "hidden"; prevBounds = await desktop.window.getBounds().catch(() => null);
+    await desktop.window.show().catch(() => {}); await desktop.window.place({ anchor: "center", width: 820, height: 540 }).catch(() => {});
+  }
+}
+function btn(cls, text, fn) { const b = el("button", cls, text); b.onclick = fn; return b; }
+function showAlert() {
+  showing = queue[0]; if (!showing) return closeAlert();
+  const tok = ++showToken, A = $("alert"), entering = A.hidden, x = showing, card = $("pcard"), nb = el("div"), foot = $("alFoot");
+  let lead, speech, lvl = 2;
+  if (x.kind === "status") {
+    lead = "Here's where your PRs stand"; speech = `You have ${x.drafts} ${x.drafts === 1 ? "draft" : "drafts"} to approve, and ${x.need} more on the way.`;
+    const rows = el("div");
+    for (const [n, v] of [["Ready to approve", x.drafts], ["Drafts on the way", x.need], ["Open PRs", x.open]]) { const r = el("div", "prow"); r.append(el("span", "", n), el("b", "", String(v))); rows.append(r); }
+    nb.append(rows);
+    foot.replaceChildren(btn("btn", "Later", nextAlert), btn("btn go", "Open PR watch", () => leaveFor(null)));
+  } else {
+    const draft = x.kind === "draft"; lvl = draft ? 3 : 2;
+    lead = draft ? "I wrote a draft for you" : "Something new on a PR"; speech = `${lead}. ${x.what}. ${x.title.replace(/^\w+\([^)]*\):\s*/, "")}`;
+    nb.append(el("span", "nbk", `${x.ref} · ${x.what}`), el("p", "nbs", x.title)); if (x.text) nb.append(el("span", "nbm", x.text));
+    if (queue.length > 1) nb.append(el("span", "nbk", `+${queue.length - 1} more waiting`));
+    let go;
+    if (draft) go = btn("btn go", "Read draft", () => leaveFor(x.id));
+    else { go = el("a", "btn go", "Open the PR"); go.href = safeUrl(x.url); go.target = "_blank"; go.rel = "noopener"; go.onclick = () => { seen(x); setTimeout(nextAlert, 50); }; }
+    foot.replaceChildren(btn("btn", "Remind me later", snoozeCurrent), btn("btn", "Got it", () => { seen(x); nextAlert(); }), go);
+  }
+  $("alBody").replaceChildren(nb); $("alSub").textContent = ""; A.hidden = false;
+  (async () => {
+    if (entering && !matchMedia("(prefers-reduced-motion: reduce)").matches) { A.classList.remove("talk"); A.classList.add("enter"); await sleep(2200); if (tok !== showToken) return; }
+    A.classList.remove("enter", "talk"); void card.offsetWidth; A.classList.add("talk");
+    chime(lvl); typeOut($("alSub"), lead, tok); await sleep(500); if (tok === showToken) announce(speech);
+  })();
+}
+const seen = x => { fresh.delete(x.id || x.key); saveFresh(); if (MODE === "normal") render(); };
+async function closeAlert() {
+  showToken++; hush(); $("alert").hidden = true; $("alert").classList.remove("enter", "talk"); showing = null;
+  if (MODE === "overlay") { store.set("pending", []); store.set("mode", "normal"); await desktop.window.setOptions(NORMAL_OPTS).catch(() => location.reload()); return; }
+  if (desktop?.window && prevBounds) { await desktop.window.setBounds(prevBounds).catch(() => {}); if (wasHidden) desktop.window.hide().catch(() => {}); }
+  prevBounds = null;
+}
+function nextAlert() { hush(); queue.shift(); queue.length ? showAlert() : closeAlert(); }
+// Leave the pop-up for the main window, opening a draft if one was chosen.
+function leaveFor(id) {
+  queue.length = 0; wasHidden = false;
+  if (MODE === "overlay") { store.set("hideAfter", false); store.set("openDraft", id); closeAlert(); } else { closeAlert(); if (id) openDraft(id); }
+}
+function snoozeCurrent() { store.set("snoozes", [...store.get("snoozes", []), { due: Date.now() + Number($("snooze").value) * 60000, item: showing }]); nextAlert(); }
+$("alX").onclick = nextAlert;
+addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (!$("alert").hidden) { e.preventDefault(); nextAlert(); }
+});
+const statusItem = () => ({ kind: "status", drafts: waiting().length, need: undrafted().length, open: (prs || []).length });
+function tick() {
+  const all = store.get("snoozes", []), now = Date.now(), due = all.filter(z => z.due <= now);
+  if (due.length) {
+    store.set("snoozes", all.filter(z => z.due > now));
+    const keys = new Set([...waiting().map(d => d.id), ...(prs || []).flatMap(p => p.work.map(w => w.key))]);
+    const items = due.map(z => z.item).filter(x => x.kind === "status" || keys.has(x.id || x.key)); if (items.length) popup(items);
+  }
+  const m = Number($("remind").value); if (m && prs && now - store.get("lastRemind", 0) >= m * 60000) { store.set("lastRemind", now); const s = statusItem(); if (s.drafts || s.need) popup([s]); }
+}
+
+// ---------- settings ----------
+for (const [id, def] of [["every", 5], ["remind", 0], ["snooze", 10]]) { $(id).value = String(store.get(id, def)); $(id).onchange = () => { store.set(id, Number($(id).value)); if (id === "every") schedule(); if (id === "remind") store.set("lastRemind", Date.now()); }; }
+for (const [id, def] of [["popDraft", true], ["popWork", false], ["banner", true], ["speakT", true], ["sound", true]]) { $(id).checked = store.get(id, def); $(id).onchange = () => store.set(id, $(id).checked); }
+$("gear").onclick = () => { $("settings").showModal(); };
+$("stDone").onclick = () => $("settings").close();
+$("settings").onclick = e => { if (e.target === $("settings")) $("settings").close(); };
+document.querySelectorAll("[data-pv]").forEach(b => b.onclick = () => {
+  $("settings").close(); const k = b.dataset.pv, d = waiting()[0], base = { title: "Preview: this is how an alert will look", ref: "my-repo #000", text: "The first lines of the comment show here." };
+  popup([k === "status" ? statusItem() : k === "draft" ? { ...base, kind: "draft", id: d?.id || null, what: "Review" } : { ...base, kind: "work", key: "preview", url: "https://github.com/", what: "Someone commented" }]);
+});
+async function checkPerms() {
+  if (!desktop?.permissions) { $("permsBtn").hidden = true; return; }
+  can = await desktop.permissions.state().catch(() => ({}));
+  $("setup").hidden = !PERMS.some(p => can[p] === "prompt");
+  if (can["full-access"] === "denied") err = "Access to this Mac is off, so the app can't read or post drafts. Turn it on in Settings, Permissions.";
+}
+async function afterPerms() { await checkPerms(); trayKey = ""; render(); check(); }
+$("perm").onclick = async () => { try { await desktop.permissions.request(PERMS); } catch (e) { say(e.message); } err = ""; afterPerms(); };
+$("permsBtn").onclick = async () => { try { await desktop.permissions.manage(); } catch (e) { say(e.message); } err = ""; afterPerms(); };
+$("refresh").onclick = () => { check(); schedule(); };
+$("q").oninput = e => { query = e.target.value; renderList(); };
+
+// ---------- boot ----------
+(async () => {
+  render();
+  [desktop, tts] = await Promise.all([claude.use("desktop"), claude.use("tts")]);
+  if (!desktop?.fs) {
+    $("permsBtn").hidden = true; render(); $("sub").textContent = "Not installed yet";
+    const s = await desktop?.install?.state().catch(() => "unavailable");
+    if (s === "available" || (s === "installed" && desktop.install.open)) { const b = $("install"); b.hidden = false; b.textContent = s === "installed" ? "Open app" : "Install as app"; b.onclick = () => desktop.install[s === "installed" ? "open" : "request"]().catch(e => say(e.message)); }
+    return;
+  }
+  desktop.app.dock.setIcon(appIcon()).catch(() => {});
+  await checkPerms();
+  if (MODE === "overlay") {
+    const pend = store.get("pending", []);
+    if (!pend.length || can.overlay !== "granted") { store.set("mode", "normal"); store.set("pending", []); await desktop.window.setOptions(NORMAL_OPTS).catch(() => location.reload()); return; }
+    await desktop.window.setOptions(OVERLAY_OPTS).catch(() => {});
+    try {
+      const [pt, ds] = await Promise.all([desktop.screen.getCursorScreenPoint(), desktop.screen.getAllDisplays()]);
+      const d = ds.find(({ bounds: b }) => pt.x >= b.x && pt.x < b.x + b.width && pt.y >= b.y && pt.y < b.y + b.height) || ds[0]; await desktop.window.setBounds(d.workArea);
+    } catch { await desktop.window.place({ anchor: "center", width: 1100, height: 700 }).catch(() => {}); }
+    desktop.window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }).catch(() => {});
+    await desktop.window.show().catch(() => {});
+    store.set("pending", []); queue.push(...pend); showAlert(); return;
+  }
+  await desktop.window.setOptions(NORMAL_OPTS).catch(() => {});
+  if (store.get("hideAfter", false)) { store.set("hideAfter", false); desktop.window.hide().catch(() => {}); }
+  render(); schedule(); await check();
+  const id = store.get("openDraft", null); if (id) { store.set("openDraft", null); openDraft(id); }
+  setInterval(renderSub, 1000); setInterval(tick, 30000);
+  setInterval(async () => { if (can["full-access"] !== "granted" || busy || acting) return; const was = JSON.stringify(drafts); await readDrafts(); if (JSON.stringify(drafts) !== was) render(); }, 15000);
+})();
+}
+</script>
+</body>
+</html>
