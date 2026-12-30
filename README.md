@@ -181,5 +181,5 @@ click.
 ---
 
 <div align="center">
-<sub>Private project</sub>
+<sub>PR watch</sub>
 </div>
